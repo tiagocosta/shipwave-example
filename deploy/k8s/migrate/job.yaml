@@ -1,6 +1,6 @@
 # migrate up, once: a failed migration is not retried (backoffLimit 0), as it
-# leaves the database dirty; see migrate force in the README. Its logs stay
-# for an hour.
+# leaves the database dirty; see migrate force in the shipwave guide. Its
+# logs stay for an hour.
 apiVersion: batch/v1
 kind: Job
 metadata:

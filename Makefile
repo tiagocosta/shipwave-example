@@ -191,7 +191,8 @@ roles:
 # proto generates the Go code of the gRPC contracts in proto/. Each .proto goes
 # to internal/framework/grpc/<its folder without slashes>: proto/users/v1/users.proto
 # becomes the package internal/framework/grpc/usersv1, whatever its go_package.
-# Needs protoc, protoc-gen-go and protoc-gen-go-grpc (see the README).
+# Needs protoc, protoc-gen-go and protoc-gen-go-grpc (see "Generating the gRPC code"
+# in the shipwave guide).
 MODULE=github.com/tiagocosta/shipwave-example
 PROTO_FILES=$(shell cd proto && find . -name '*.proto' | sed 's|^\./||' | sort)
 

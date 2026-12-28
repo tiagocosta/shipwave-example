@@ -7,7 +7,7 @@ shipwave new github.com/tiagocosta/shipwave-example --with-auth --with-grpc --wi
 ```
 
 plus a few changes that show how a generated project grows. Everything else is what the
-CLI generates: see the shipwave README for the layout, the settings and the commands.
+CLI generates: see [the shipwave guide](https://github.com/tiagocosta/shipwave/blob/main/docs/guide.md) for the layout, the settings and the commands.
 
 ## What was added to the generated code
 
@@ -22,7 +22,7 @@ Each one has its tests next to it.
 
 ## Running it
 
-It needs Go, Docker, [shipwave](https://github.com/tiagocosta/shipwave#installing-the-cli)
+It needs Go, Docker, [shipwave](https://github.com/tiagocosta/shipwave/blob/main/docs/guide.md#installing-the-cli)
 and, to change the contract, protoc with its Go plugins.
 
 ```bash
