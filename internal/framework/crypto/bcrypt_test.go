@@ -77,7 +77,7 @@ func (suite *bcryptHasherTestSuite) Test_GivenATurnFreedDuringTheWait_WhenHash_T
 }
 
 // Each hash gives its turn back, whatever its result: more hashes than turns
-// run one after the other.
+// wait for one and all end, never more than concurrency at once.
 func (suite *bcryptHasherTestSuite) Test_GivenMoreHashesThanTurns_WhenTheyRun_ThenAtMostConcurrencyAtOnceAndAllEnd() {
 	hasher := NewBcryptHasher(bcrypt.MinCost, 2, 5*time.Second)
 	hash, err := hasher.Hash("Secret-123")
@@ -100,14 +100,28 @@ func (suite *bcryptHasherTestSuite) Test_GivenMoreHashesThanTurns_WhenTheyRun_Th
 	}()
 	var wg sync.WaitGroup
 	for range 10 {
-		wg.Go(func() { suite.Error(hasher.Compare(hash, "Wrong-123")) })
+		wg.Go(func() {
+			suite.ErrorIs(hasher.Compare(hash, "Wrong-123"), bcrypt.ErrMismatchedHashAndPassword, "it got a turn")
+		})
 	}
 	wg.Wait()
 	close(done)
 
-	seen := <-most
-	suite.Equal(2, seen, "two at once, never more")
+	// a sample can miss the moment two run at once, so it only bounds them:
+	// that two run at once is the test below
+	suite.LessOrEqual(<-most, 2, "never more than two at once")
 	suite.Empty(hasher.slots, "every turn given back")
+}
+
+// A turn taken leaves the others free: up to concurrency hashes run at once.
+func (suite *bcryptHasherTestSuite) Test_GivenOneOfTwoTurnsTaken_WhenHash_ThenItRunsWithoutWaiting() {
+	hasher := NewBcryptHasher(bcrypt.MinCost, 2, 0)
+	suite.Require().NoError(hasher.acquire())
+	defer hasher.release()
+
+	_, err := hasher.Hash("Secret-123")
+
+	suite.NoError(err, "the second turn is free")
 }
 
 func (suite *bcryptHasherTestSuite) Test_GivenAConcurrencyBelowOne_WhenNew_ThenItRunsOneAtOnce() {
