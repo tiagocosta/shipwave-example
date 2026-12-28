@@ -1,0 +1,26 @@
+# syntax=docker/dockerfile:1
+
+# The image of the migrations: the golang-migrate CLI with the migrations/
+# folder, run once per release, before the app (the migrate service of
+# docker-compose.yml, a Job in Kubernetes). It migrates the database of
+# DATABASE_MIGRATE_URL, as golang-migrate takes it (see .env), with the
+# command of its arguments: up by default, or down 1, version, force V...
+#
+#   docker run --rm -e DATABASE_MIGRATE_URL=postgres://... shipwave-example-migrate:v1.2.0 down 1
+FROM migrate/migrate:v4.20.1
+COPY migrations /migrations
+COPY --chmod=755 <<'SCRIPT' /usr/local/bin/migrate-app
+#!/bin/sh
+# An up before the first migration has nothing to apply: golang-migrate
+# fails on an empty folder
+set -eu
+: "${DATABASE_MIGRATE_URL:?set DATABASE_MIGRATE_URL, the database to migrate}"
+if [ "${1:-}" = up ] && ! ls /migrations/*.up.sql >/dev/null 2>&1; then
+	echo "no migration to apply"
+	exit 0
+fi
+exec migrate -path=/migrations -database="$DATABASE_MIGRATE_URL" "$@"
+SCRIPT
+USER nobody
+ENTRYPOINT ["migrate-app"]
+CMD ["up"]

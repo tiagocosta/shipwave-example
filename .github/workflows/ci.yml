@@ -1,0 +1,62 @@
+# The CI of shipwave-example, on GitHub Actions. On each push to main and each pull
+# request, it runs make ci (gofmt, go vet, modernize, govulncheck and the
+# tests with the race detector, the ones of the repositories on databases in
+# containers, with the Docker of the runner), then builds the images of the
+# app and of its migrations with make docker-build. A tag v*, such as v1.2.0,
+# also pushes them to the GitHub Container Registry:
+#   ghcr.io/<owner>/<repository>:v1.2.0
+#   ghcr.io/<owner>/<repository>-migrate:v1.2.0
+# The first push creates them private: change it in the settings of each
+# package, on GitHub.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The Go of the Dockerfile (GO_VERSION), at its last patch, with the
+      # fixes govulncheck looks for: keep them in step
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+          check-latest: true
+      - run: make ci
+
+  images:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+          check-latest: true
+      # The version of the images: the tag, or the commit without one.
+      # The registry takes lowercase names only.
+      - name: Name the images
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version="$GITHUB_REF_NAME"; else version="sha-${GITHUB_SHA::7}"; fi
+          echo "IMAGE=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - run: make docker-build IMAGE="$IMAGE" VERSION="$VERSION"
+      - name: Push the images
+        if: github.ref_type == 'tag'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$VERSION"
+          docker push "$IMAGE-migrate:$VERSION"

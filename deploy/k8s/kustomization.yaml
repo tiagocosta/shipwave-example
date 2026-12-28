@@ -1,0 +1,26 @@
+# The app on Kubernetes, with the kustomize of kubectl:
+#   make k8s-deploy IMAGE=ghcr.io/acme/shipwave-example VERSION=v1.2.0
+# runs the migrations first (migrate/), then applies this folder with the
+# images IMAGE:VERSION. kubectl apply -k deploy/k8s applies it alone, with
+# the image below. The cluster provides the database, Redis, RabbitMQ and,
+# in front of the Service, the ingress.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# on every resource, the generated ConfigMap and Secrets included, also the
+# ones of the earlier versions: make k8s-delete removes them by it
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: shipwave-example
+resources:
+  - deployment.yaml
+  - service.yaml
+  - pdb.yaml
+configMapGenerator:
+  - name: shipwave-example-config
+    envs: [config.env]
+secretGenerator:
+  - name: shipwave-example-secrets
+    envs: [secrets.env]
+images:
+  - name: shipwave-example
+    newTag: dev

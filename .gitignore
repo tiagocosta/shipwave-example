@@ -1,0 +1,22 @@
+# credentials: never commit them
+.env
+
+# local container data, from docker-compose.yml
+db-data/
+
+# the results of make load
+loadtest/results/
+
+# build output, from the Makefile, and logs
+tmp/
+logs/
+
+# test coverage
+coverage.out
+
+# macOS
+.DS_Store
+
+# the passwords of deploy/k8s: secrets.env.example is the model
+deploy/k8s/secrets.env
+deploy/k8s/migrate/secrets.env

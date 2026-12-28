@@ -1,0 +1,75 @@
+# The stack of make load: docker-compose.yml with these changes, in a compose
+# project of its own (shipwave-example-load). Its containers and volumes are
+# not those of docker compose up: the load never touches the data of the
+# development, and nothing is published on the machine, as k6 runs in the
+# same network as the app. make load-down removes the stack and its volumes.
+#
+# The app runs with the settings of production, deploy/k8s/config.env, and
+# those of load.env: never with .env, which has the passwords of the machine.
+services:
+  postgres:
+    ports: !reset []
+    volumes: !override
+      - postgres:/var/lib/postgresql/data
+  redis:
+    ports: !reset []
+    volumes: !reset []
+  mariadb:
+    ports: !reset []
+    volumes: !reset []
+  rabbitmq:
+    ports: !reset []
+    volumes: !reset []
+  migrate:
+    environment:
+      DATABASE_MIGRATE_URL: postgres://postgres:password@postgres:5432/shipwave-example?sslmode=disable
+  # the users of the auth scenarios (loadtest/seed/users.sql), after the
+  # migrations and before the app; it adds only the users missing
+  seed:
+    profiles: [app]
+    # the image of the postgres service of docker-compose.yml, for psql
+    image: 'postgres:13.4'
+    environment:
+      PGPASSWORD: password
+    command: [psql, -h, postgres, -U, postgres, -d, shipwave-example, -v, ON_ERROR_STOP=1, -q, -f, /seed/users.sql]
+    volumes:
+      - ./loadtest/seed:/seed:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  app:
+    ports: !reset []
+    env_file: !override
+      - deploy/k8s/config.env
+      - loadtest/load.env
+    # the CPUs of the app (LOAD_APP_CPUS), so a run compares with the next
+    cpus: ${LOAD_APP_CPUS:-2}
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  # k6 runs the scenario of make load (loadtest/k6/SCENARIO.js) against the
+  # app; the summary is printed and written to loadtest/results
+  k6:
+    profiles: [load]
+    image: grafana/k6:2.4.0
+    # the user of the machine (make load sets it), so it can write the results
+    user: ${LOAD_USER:-12345}
+    environment:
+      # the HTTP_SERVER_PORT of deploy/k8s/config.env
+      BASE: http://app:4000
+      SCENARIO: ${SCENARIO:-smoke}
+      # empty: the steps of the scenario
+      RATES: ${RATES:-}
+      STEP: ${STEP:-30}
+      P99_MS: ${P99_MS:-500}
+      MAX_ERROR_RATE: ${MAX_ERROR_RATE:-0.01}
+    volumes:
+      - ./loadtest/k6:/scripts:ro
+      - ./loadtest/results:/results
+    depends_on:
+      app:
+        condition: service_started
+
+volumes:
+  postgres:

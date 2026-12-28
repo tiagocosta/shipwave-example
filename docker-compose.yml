@@ -1,0 +1,104 @@
+services:
+
+#  start Postgres, and ensure that data is stored to a mounted volume
+  postgres:
+    image: 'postgres:13.4'
+    ports:
+      - "5432:5432"
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: shipwave-example
+    volumes:
+      - ./db-data/postgres/:/var/lib/postgresql/data/
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d shipwave-example"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  #  start Redis, and ensure that data is stored to a mounted volume
+  redis:
+    image: 'redis:alpine'
+    ports:
+      - "6379:6379"
+    restart: always
+    volumes:
+      - ./db-data/redis/:/data
+
+  #  start MariaDB, and ensure that data is stored to a mounted volume
+  mariadb:
+    image: 'mariadb:10.6'
+    ports:
+      - "3306:3306"
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: shipwave-example
+      MYSQL_USER: mariadb
+      MYSQL_PASSWORD: password
+
+    volumes:
+      - ./db-data/mariadb:/docker-entrypoint-initdb.d
+
+  #  start RabbitMQ, with the management UI on http://localhost:15672
+  #  (guest/guest), and ensure that data is stored to a mounted volume
+  rabbitmq:
+    image: 'rabbitmq:4-management-alpine'
+    # RabbitMQ keeps its data per node name, which comes from the hostname
+    hostname: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    restart: always
+    volumes:
+      - ./db-data/rabbitmq/:/var/lib/rabbitmq/
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  #  the app and its migrations, in the images of make docker-build: only with
+  #  the app profile (make start_compose_app), so docker compose up -d starts
+  #  the services alone, for the app run with go run ./cmd. The migrations
+  #  run once, on the postgres service, then the app starts, with the
+  #  variables of .env and the hosts of the services
+  migrate:
+    profiles: [app]
+    image: '${IMAGE:-shipwave-example}-migrate:${VERSION:-dev}'
+    build:
+      context: .
+      dockerfile: Dockerfile.migrate
+    environment:
+      DATABASE_MIGRATE_URL: ${DATABASE_MIGRATE_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    profiles: [app]
+    image: '${IMAGE:-shipwave-example}:${VERSION:-dev}'
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-dev}
+    env_file: .env
+    environment:
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+      REDIS_HOST: redis:6379
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    ports:
+      - "${HTTP_SERVER_PORT:-4000}:${HTTP_SERVER_PORT:-4000}"
+    # more than APP_SHUTDOWN_DELAY and APP_SHUTDOWN_TIMEOUT, so the app
+    # finishes its requests on docker compose stop
+    stop_grace_period: 30s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy

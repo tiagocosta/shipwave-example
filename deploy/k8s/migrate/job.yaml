@@ -1,0 +1,45 @@
+# migrate up, once: a failed migration is not retried (backoffLimit 0), as it
+# leaves the database dirty; see migrate force in the README. Its logs stay
+# for an hour.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: shipwave-example-migrate
+  labels:
+    app.kubernetes.io/name: shipwave-example-migrate
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: shipwave-example-migrate
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        # nobody, the user of the image
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: shipwave-example-migrate
+          args: [up]
+          envFrom:
+            - secretRef:
+                name: shipwave-example-migrate
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]

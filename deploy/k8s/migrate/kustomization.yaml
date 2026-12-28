@@ -1,0 +1,18 @@
+# The migrations: the Job of the image of Dockerfile.migrate, with the URL of
+# secrets.env. make k8s-migrate (and make k8s-deploy, before the app) deletes
+# the Job of the last run, applies this folder and waits for the new one.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# on every resource, the generated ConfigMap and Secrets included, also the
+# ones of the earlier versions: make k8s-delete removes them by it
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: shipwave-example
+resources:
+  - job.yaml
+secretGenerator:
+  - name: shipwave-example-migrate
+    envs: [secrets.env]
+images:
+  - name: shipwave-example-migrate
+    newTag: dev

@@ -1,0 +1,12 @@
+# A drain of the nodes leaves at least one pod of the app running.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: shipwave-example
+  labels:
+    app.kubernetes.io/name: shipwave-example
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: shipwave-example

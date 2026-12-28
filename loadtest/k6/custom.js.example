@@ -1,0 +1,28 @@
+// A scenario of your own: copy this file to loadtest/k6/<name>.js and run
+//   make load SCENARIO=<name> RATES=20,50,100 STEP=30
+// Each request is recorded by name (record), so the summary has a row per
+// name and step. lib.js has the rest: clientIP for X-Forwarded-For, the wait
+// for the app, the limits P99_MS and MAX_ERROR_RATE.
+import http from 'k6/http';
+import { BASE, clientIP, options as stepOptions, record, summary, waitReady } from './lib.js';
+
+const NAMES = ['list'];
+
+export const options = stepOptions(NAMES);
+
+// setup runs once, before the steps: create what the requests need here,
+// such as a user and its token, and return it; each iteration gets it.
+export function setup() {
+  waitReady();
+  return {};
+}
+
+export default function () {
+  const res = http.get(`${BASE}/api/v1/products`, {
+    headers: { 'X-Forwarded-For': clientIP() },
+    tags: { name: 'list' },
+  });
+  record('list', res);
+}
+
+export const handleSummary = summary(NAMES);

@@ -1,0 +1,14 @@
+# out of the images: the credentials, the local container data and the build
+# output (a vendor/ folder stays: make docker-build creates it when needed)
+.env
+db-data/
+tmp/
+logs/
+coverage.out
+.git/
+.DS_Store
+Dockerfile*
+docker-compose.yml
+
+# the manifests of Kubernetes, with their secrets.env
+deploy/
