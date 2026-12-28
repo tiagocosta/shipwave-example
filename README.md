@@ -72,15 +72,15 @@ a real RabbitMQ, with testcontainers.
 
 ## The shipwave version
 
-`go.mod` uses a local shipwave, next to this folder:
+`go.mod` requires a released version of the shipwave kit:
 
 ```
-replace github.com/tiagocosta/shipwave => ../shipwave
+require github.com/tiagocosta/shipwave v0.1.0
 ```
 
-Clone [shipwave](https://github.com/tiagocosta/shipwave) next to this repository, or drop
-the `replace` and require a released version of shipwave once there is one. `make docker-build`
-vendors the dependencies first when `go.mod` has a local `replace`.
+To try a local clone of [shipwave](https://github.com/tiagocosta/shipwave) instead, point
+`go.mod` to it with `go mod edit -replace github.com/tiagocosta/shipwave=../shipwave`.
+`make docker-build` vendors the dependencies first when `go.mod` has a local `replace`.
 
 ## License
 

@@ -2,8 +2,6 @@ module github.com/tiagocosta/shipwave-example
 
 go 1.26.12
 
-replace github.com/tiagocosta/shipwave => ../shipwave
-
 require (
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/google/uuid v1.6.0
@@ -14,7 +12,7 @@ require (
 	github.com/stretchr/testify v1.12.1
 	github.com/testcontainers/testcontainers-go v0.45.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.45.0
-	github.com/tiagocosta/shipwave v0.0.0-00010101000000-000000000000
+	github.com/tiagocosta/shipwave v0.1.0
 	golang.org/x/crypto v0.60.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261221170044-6871568f69e5
 	google.golang.org/grpc v1.86.0
