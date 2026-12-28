@@ -75,7 +75,7 @@ a real RabbitMQ, with testcontainers.
 `go.mod` requires a released version of the shipwave kit:
 
 ```
-require github.com/tiagocosta/shipwave v0.1.0
+require github.com/tiagocosta/shipwave v0.1.1
 ```
 
 To try a local clone of [shipwave](https://github.com/tiagocosta/shipwave) instead, point
