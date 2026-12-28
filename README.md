@@ -82,6 +82,10 @@ To try a local clone of [shipwave](https://github.com/tiagocosta/shipwave) inste
 `go.mod` to it with `go mod edit -replace github.com/tiagocosta/shipwave=../shipwave`.
 `make docker-build` vendors the dependencies first when `go.mod` has a local `replace`.
 
+## Work with me
+
+Built by Tiago Silva, available for Go and Java backend work on [Upwork](https://www.upwork.com/freelancers/~015898f192a3d339e3).
+
 ## License
 
 [MIT](LICENSE)
