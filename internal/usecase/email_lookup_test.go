@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -44,7 +45,9 @@ func (suite *emailLookupTestSuite) userRepoExpectingNormalizedEmail() *mocks.Use
 
 func (suite *emailLookupTestSuite) Test_GivenMixedCaseEmail_WhenLogin_ThenLookUpNormalizedEmail() {
 	userRepo := suite.userRepoExpectingNormalizedEmail()
-	uc := NewLoginUsecase(userRepo, new(mocks.PasswordHasherMock), new(mocks.TokenManagerMock), mocks.AllowingAttempts())
+	passwordHasher := new(mocks.PasswordHasherMock)
+	passwordHasher.On("CompareUnknown", "Pass123#").Return(errors.New("mismatch")).Once()
+	uc := NewLoginUsecase(userRepo, passwordHasher, new(mocks.TokenManagerMock), mocks.AllowingAttempts())
 
 	_, err := uc.Execute(suite.ctx, typedEmail, "Pass123#", domain.SessionMetadata{})
 

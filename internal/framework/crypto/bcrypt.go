@@ -1,6 +1,7 @@
 package crypto
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/tiagocosta/shipwave-example/internal/domain"
@@ -40,6 +41,22 @@ func (b *BcryptHasher) Compare(hashedPassword, password string) error {
 	}
 	defer b.release()
 	return bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(password))
+}
+
+// CompareUnknown compares password with a hash of no password, of the same
+// cost as the ones of Hash, taking a turn as Compare does.
+func (b *BcryptHasher) CompareUnknown(password string) error {
+	if err := b.Compare(b.unknownHash(), password); err != nil {
+		return err
+	}
+	return bcrypt.ErrMismatchedHashAndPassword
+}
+
+// unknownHash is a well-formed hash of b.cost, with a made-up salt and digest:
+// bcrypt does all of the work before it finds that the digest differs, while
+// a malformed hash would fail at once.
+func (b *BcryptHasher) unknownHash() string {
+	return fmt.Sprintf("$2a$%02d$%s", b.cost, "abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234")
 }
 
 // Concurrency is the most hashes at once.

@@ -9,7 +9,8 @@ import (
 )
 
 // ErrInvalidCredentials is returned for an unknown e-mail and for a wrong
-// password alike, so a login attempt does not reveal which accounts exist.
+// password alike, after the same work, so neither the answer of a login nor
+// its time reveals which accounts exist.
 var ErrInvalidCredentials = domain.NewError(domain.ErrUnauthorized, "INVALID_CREDENTIALS", "invalid email or password")
 
 type LoginUsecase struct {
@@ -52,6 +53,11 @@ func (uc *LoginUsecase) Execute(
 
 	user, err := uc.userRepo.FindByEmail(ctx, email)
 	if errors.Is(err, domain.ErrNotFound) {
+		// hashes the password all the same: answering at once would tell that
+		// the e-mail is not registered
+		if err := uc.passwordHasher.CompareUnknown(rawPassword); errors.Is(err, domain.ErrPasswordHasherBusy) {
+			return nil, err
+		}
 		return nil, ErrInvalidCredentials
 	}
 	if err != nil {

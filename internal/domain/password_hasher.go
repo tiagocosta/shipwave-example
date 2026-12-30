@@ -17,4 +17,8 @@ type PasswordHasher interface {
 	// Compare returns nil when password is the one of hashedPassword,
 	// ErrPasswordHasherBusy, or another error when it is not.
 	Compare(hashedPassword, password string) error
+	// CompareUnknown is the Compare of an account that does not exist: it takes
+	// as long, so the time of a login does not tell which e-mails are
+	// registered. It returns ErrPasswordHasherBusy or another error, never nil.
+	CompareUnknown(password string) error
 }

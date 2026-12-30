@@ -47,6 +47,13 @@ func (suite *loginTestSuite) expectUser() {
 	suite.userRepo.On("FindByEmail", suite.ctx, suite.user.Email).Return(suite.user, nil).Once()
 }
 
+// expectUnknownUser expects a login with an e-mail not registered, whose
+// password is hashed all the same, with the result compareErr.
+func (suite *loginTestSuite) expectUnknownUser(compareErr error) {
+	suite.userRepo.On("FindByEmail", suite.ctx, suite.user.Email).Return(nil, domain.ErrUserNotFound).Once()
+	suite.passwordHasher.On("CompareUnknown", "Pass123#").Return(compareErr).Once()
+}
+
 func (suite *loginTestSuite) assertNoSession() {
 	suite.tokenManager.AssertNotCalled(suite.T(), "IssueTokenPair", mock.Anything, mock.Anything, mock.Anything)
 	suite.attempts.AssertNotCalled(suite.T(), "Reset", mock.Anything, mock.Anything)
@@ -67,11 +74,24 @@ func (suite *loginTestSuite) Test_GivenValidCredentials_WhenLogin_ThenIssueAToke
 }
 
 func (suite *loginTestSuite) Test_GivenUnknownEmail_WhenLogin_ThenReturnInvalidCredentials() {
-	suite.userRepo.On("FindByEmail", suite.ctx, suite.user.Email).Return(nil, domain.ErrUserNotFound).Once()
+	suite.expectUnknownUser(errors.New("mismatch"))
 
 	_, err := suite.login("Pass123#")
 
 	suite.ErrorIs(err, ErrInvalidCredentials)
+	suite.passwordHasher.AssertExpectations(suite.T()) // or the time of the answer tells the e-mail is unknown
+	suite.assertNoSession()
+}
+
+// The hasher is busy for an unknown e-mail as for a known one: any other
+// answer would tell them apart.
+func (suite *loginTestSuite) Test_GivenUnknownEmailAndTheHasherBusy_WhenLogin_ThenReturnItNotInvalidCredentials() {
+	suite.expectUnknownUser(domain.ErrPasswordHasherBusy)
+
+	_, err := suite.login("Pass123#")
+
+	suite.ErrorIs(err, domain.ErrPasswordHasherBusy)
+	suite.NotErrorIs(err, ErrInvalidCredentials)
 	suite.assertNoSession()
 }
 
@@ -187,7 +207,7 @@ func (suite *loginTestSuite) Test_GivenTooManyAttempts_WhenLogin_ThenRefuseBefor
 func (suite *loginTestSuite) Test_GivenMixedCaseEmail_WhenLogin_ThenCountTheAttemptOnTheNormalizedEmail() {
 	suite.attempts = new(mocks.AttemptLimiterMock)
 	suite.attempts.On("Attempt", suite.ctx, suite.user.Email).Return(nil).Once()
-	suite.userRepo.On("FindByEmail", suite.ctx, suite.user.Email).Return(nil, domain.ErrUserNotFound).Once()
+	suite.expectUnknownUser(errors.New("mismatch"))
 	uc := NewLoginUsecase(suite.userRepo, suite.passwordHasher, suite.tokenManager, suite.attempts)
 
 	_, err := uc.Execute(suite.ctx, "  Test@TEST.com ", "Pass123#", suite.meta)
@@ -197,7 +217,7 @@ func (suite *loginTestSuite) Test_GivenMixedCaseEmail_WhenLogin_ThenCountTheAtte
 }
 
 func (suite *loginTestSuite) Test_GivenUnknownEmail_WhenLogin_ThenCountTheAttemptAnyway() {
-	suite.userRepo.On("FindByEmail", suite.ctx, suite.user.Email).Return(nil, domain.ErrUserNotFound).Once()
+	suite.expectUnknownUser(errors.New("mismatch"))
 
 	_, _ = suite.login("Pass123#")
 

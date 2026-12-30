@@ -20,3 +20,8 @@ func (m *PasswordHasherMock) Compare(hashedPassword, password string) error {
 	args := m.Called(hashedPassword, password)
 	return args.Error(0)
 }
+
+func (m *PasswordHasherMock) CompareUnknown(password string) error {
+	args := m.Called(password)
+	return args.Error(0)
+}

@@ -31,6 +31,21 @@ func (suite *bcryptHasherTestSuite) Test_GivenAPassword_WhenHashedAndCompared_Th
 	suite.ErrorIs(hasher.Compare(hash, "Wrong-123"), bcrypt.ErrMismatchedHashAndPassword)
 }
 
+// A malformed hash fails before any work, and one of another cost takes
+// another time: either would tell an unknown account from a known one.
+func (suite *bcryptHasherTestSuite) Test_GivenAnUnknownAccount_WhenCompared_ThenItMismatchesAHashOfTheSameCost() {
+	for _, cost := range []int{bcrypt.MinCost, bcrypt.DefaultCost} {
+		hasher := NewBcryptHasher(cost, 1, 0)
+
+		unknownCost, err := bcrypt.Cost([]byte(hasher.unknownHash()))
+
+		suite.Require().NoError(err)
+		suite.Equal(cost, unknownCost)
+		suite.ErrorIs(hasher.CompareUnknown("Secret-123"), bcrypt.ErrMismatchedHashAndPassword)
+		suite.Empty(hasher.slots, "the turn given back")
+	}
+}
+
 // busy takes every turn of hasher, and gives them back at the end of the test.
 func (suite *bcryptHasherTestSuite) busy(hasher *BcryptHasher) {
 	for range cap(hasher.slots) {
@@ -53,6 +68,7 @@ func (suite *bcryptHasherTestSuite) Test_GivenEveryTurnTaken_WhenHashOrCompare_T
 	suite.ErrorIs(err, domain.ErrUnavailable)
 	suite.GreaterOrEqual(time.Since(start), 50*time.Millisecond, "it waited for a turn")
 	suite.ErrorIs(hasher.Compare("$2a$04$x", "Secret-123"), domain.ErrPasswordHasherBusy)
+	suite.ErrorIs(hasher.CompareUnknown("Secret-123"), domain.ErrPasswordHasherBusy)
 }
 
 func (suite *bcryptHasherTestSuite) Test_GivenNoWait_WhenEveryTurnIsTaken_ThenItFailsAtOnce() {

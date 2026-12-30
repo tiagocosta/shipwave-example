@@ -1,7 +1,7 @@
 # The app: replicas behind the Service, rolled out one at a time, never below
 # the replicas ready. /readyz takes a pod out of the Service while its
-# database or Redis is down, and during the drain of APP_SHUTDOWN_DELAY;
-# /livez restarts a pod that stopped answering.
+# database is down (without Redis it stays, degraded), and during the drain of
+# APP_SHUTDOWN_DELAY; /livez restarts a pod that stopped answering.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
