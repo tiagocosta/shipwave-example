@@ -10,7 +10,7 @@ services:
   postgres:
     ports: !reset []
     volumes: !override
-      - postgres:/var/lib/postgresql/data
+      - postgres:/var/lib/postgresql
   redis:
     ports: !reset []
     volumes: !reset []
@@ -28,7 +28,7 @@ services:
   seed:
     profiles: [app]
     # the image of the postgres service of docker-compose.yml, for psql
-    image: 'postgres:13.4'
+    image: 'postgres:18-alpine'
     environment:
       PGPASSWORD: password
     command: [psql, -h, postgres, -U, postgres, -d, shipwave-example, -v, ON_ERROR_STOP=1, -q, -f, /seed/users.sql]

@@ -2,7 +2,7 @@ services:
 
 #  start Postgres, and ensure that data is stored to a mounted volume
   postgres:
-    image: 'postgres:13.4'
+    image: 'postgres:18-alpine'
     ports:
       - "5432:5432"
     restart: always
@@ -11,7 +11,9 @@ services:
       POSTGRES_PASSWORD: password
       POSTGRES_DB: shipwave-example
     volumes:
-      - ./db-data/postgres/:/var/lib/postgresql/data/
+      # the image keeps the data of each major version in a directory of its
+      # own here (18/docker)
+      - ./db-data/postgres/:/var/lib/postgresql/
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d shipwave-example"]
       interval: 2s

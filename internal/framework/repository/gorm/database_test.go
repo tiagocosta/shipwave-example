@@ -27,7 +27,7 @@ import (
 // databaseSuite), so the tests do not depend on each other.
 
 const (
-	testDatabaseImage    = "postgres:16-alpine"
+	testDatabaseImage    = "postgres:18-alpine"
 	testDatabasePort     = "5432/tcp"
 	testDatabaseName     = "test"
 	testDatabaseUser     = "test"
